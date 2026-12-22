@@ -394,13 +394,18 @@
       }
     }, true);
     input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
+    function leaveCalculator() {
+      wasAway = true;
+      // End the hardware keyboard session without resetting the visible calculation.
+      if (document.activeElement === input) input.blur();
+    }
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") wasAway = true;
+      if (document.visibilityState === "hidden") leaveCalculator();
     });
-    window.addEventListener("pagehide", () => { wasAway = true; });
+    window.addEventListener("pagehide", leaveCalculator);
     window.addEventListener("blur", () => {
       // Field blur is intentionally not observed. Clipboard prompts alone are not an away cycle.
-      if (pendingCopies === 0) wasAway = true;
+      if (pendingCopies === 0) leaveCalculator();
     });
     // No foreground, pageshow, or window-focus handler resets, focuses, or copies.
     copyButton.addEventListener("click", tryCopy);
