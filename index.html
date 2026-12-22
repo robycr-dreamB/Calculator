@@ -267,7 +267,7 @@
             <div class="result-box">
               <span class="label">Result</span>
               <div class="result" id="resultValue" role="button" tabindex="0" aria-label="Tap to copy result">0</div>
-              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input.</div>
+              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K2</div>
             </div>
           </div>
         </section>
@@ -298,7 +298,7 @@
        Local-file clipboard support varies; validate on the deployed HTTPS page and iPad. -->
   <script>
     const MULTIPLIER = 1.9;
-    const input = document.getElementById("sourceValue");
+    let input = document.getElementById("sourceValue");
     const resultValue = document.getElementById("resultValue");
     const statusText = document.getElementById("statusText");
     const copyButton = document.getElementById("copyButton");
@@ -321,7 +321,7 @@
       resultValue.textContent = "0";
       copyButton.disabled = true;
       wasAway = false;
-      setStatus("Ready for input.");
+      setStatus("Ready for input. · K2");
       // Resetting never writes to the clipboard and never triggers an input event.
     }
     function beginEntry() {
@@ -362,7 +362,7 @@
         currentResult = "";
         resultValue.textContent = "0";
         copyButton.disabled = true;
-        setStatus("Ready for input.");
+        setStatus("Ready for input. · K2");
         return;
       }
       const n = Number(cleaned);
@@ -380,12 +380,6 @@
       setStatus(autoCopy.checked ? "Copying…" : "Tap Result or Copy Result to copy.");
       if (autoCopy.checked) tryCopy();
     }
-    input.addEventListener("input", handleInput);
-    input.addEventListener("pointerdown", beginEntry);
-    input.addEventListener("beforeinput", beginEntry);
-    input.addEventListener("keydown", event => {
-      if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
-    });
     // A restored browser focus is not proof of a deliberate user interaction.
     document.addEventListener("keydown", event => {
       if (event.key === "Tab") {
@@ -393,11 +387,26 @@
         setTimeout(() => { keyboardNavigation = false; }, 0);
       }
     }, true);
-    input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
+    function bindInput() {
+      input.addEventListener("input", handleInput);
+      input.addEventListener("pointerdown", beginEntry);
+      input.addEventListener("beforeinput", beginEntry);
+      input.addEventListener("keydown", event => {
+        if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
+      });
+      input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
+    }
+    bindInput();
     function leaveCalculator() {
+      if (wasAway) return;
       wasAway = true;
-      // End the hardware keyboard session without resetting the visible calculation.
-      if (document.activeElement === input) input.blur();
+      // Replace the editing target before the next tap, never during an input event.
+      const previous = input;
+      if (document.activeElement === previous) previous.blur();
+      input = previous.cloneNode(false);
+      input.value = previous.value;
+      bindInput();
+      previous.replaceWith(input);
     }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leaveCalculator();
