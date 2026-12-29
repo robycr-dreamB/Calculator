@@ -267,7 +267,7 @@
             <div class="result-box">
               <span class="label">Result</span>
               <div class="result" id="resultValue" role="button" tabindex="0" aria-label="Tap to copy result">0</div>
-              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K3</div>
+              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input.</div>
             </div>
           </div>
         </section>
@@ -298,7 +298,7 @@
        Local-file clipboard support varies; validate on the deployed HTTPS page and iPad. -->
   <script>
     const MULTIPLIER = 1.9;
-    let input = document.getElementById("sourceValue");
+    const input = document.getElementById("sourceValue");
     const resultValue = document.getElementById("resultValue");
     const statusText = document.getElementById("statusText");
     const copyButton = document.getElementById("copyButton");
@@ -321,7 +321,7 @@
       resultValue.textContent = "0";
       copyButton.disabled = true;
       wasAway = false;
-      setStatus("Ready for input. · K3");
+      setStatus("Ready for input.");
       // Resetting never writes to the clipboard and never triggers an input event.
     }
     function beginEntry() {
@@ -362,7 +362,7 @@
         currentResult = "";
         resultValue.textContent = "0";
         copyButton.disabled = true;
-        setStatus("Ready for input. · K3");
+        setStatus("Ready for input.");
         return;
       }
       const n = Number(cleaned);
@@ -380,6 +380,12 @@
       setStatus(autoCopy.checked ? "Copying…" : "Tap Result or Copy Result to copy.");
       if (autoCopy.checked) tryCopy();
     }
+    input.addEventListener("input", handleInput);
+    input.addEventListener("pointerdown", beginEntry);
+    input.addEventListener("beforeinput", beginEntry);
+    input.addEventListener("keydown", event => {
+      if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
+    });
     // A restored browser focus is not proof of a deliberate user interaction.
     document.addEventListener("keydown", event => {
       if (event.key === "Tab") {
@@ -387,52 +393,14 @@
         setTimeout(() => { keyboardNavigation = false; }, 0);
       }
     }, true);
-    function resumeEditing() {
-      if (!wasAway) return;
-      resetForNextEntry();
-      // Stay within the user gesture. Never redirect an in-flight keystroke.
-      const bridge = document.createElement("input");
-      bridge.type = "text";
-      bridge.tabIndex = -1;
-      bridge.autocomplete = "off";
-      bridge.setAttribute("aria-label", "Resume editing");
-      bridge.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px";
-      document.body.appendChild(bridge);
-      try {
-        bridge.focus({ preventScroll: true });
-        input.focus({ preventScroll: true });
-      } finally {
-        bridge.remove();
-      }
-    }
-    function bindInput() {
-      input.addEventListener("input", handleInput);
-      input.addEventListener("pointerdown", resumeEditing);
-      input.addEventListener("beforeinput", beginEntry);
-      input.addEventListener("keydown", event => {
-        if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
-      });
-      input.addEventListener("focus", () => { if (keyboardNavigation) resumeEditing(); });
-    }
-    bindInput();
-    function leaveCalculator() {
-      if (wasAway) return;
-      wasAway = true;
-      // Replace the editing target before the next tap, never during an input event.
-      const previous = input;
-      if (document.activeElement === previous) previous.blur();
-      input = previous.cloneNode(false);
-      input.value = previous.value;
-      bindInput();
-      previous.replaceWith(input);
-    }
+    input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") leaveCalculator();
+      if (document.visibilityState === "hidden") wasAway = true;
     });
-    window.addEventListener("pagehide", leaveCalculator);
+    window.addEventListener("pagehide", () => { wasAway = true; });
     window.addEventListener("blur", () => {
       // Field blur is intentionally not observed. Clipboard prompts alone are not an away cycle.
-      if (pendingCopies === 0) leaveCalculator();
+      if (pendingCopies === 0) wasAway = true;
     });
     // No foreground, pageshow, or window-focus handler resets, focuses, or copies.
     copyButton.addEventListener("click", tryCopy);
