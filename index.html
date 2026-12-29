@@ -267,7 +267,7 @@
             <div class="result-box">
               <span class="label">Result</span>
               <div class="result" id="resultValue" role="button" tabindex="0" aria-label="Tap to copy result">0</div>
-              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input.</div>
+              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K4</div>
             </div>
           </div>
         </section>
@@ -321,7 +321,7 @@
       resultValue.textContent = "0";
       copyButton.disabled = true;
       wasAway = false;
-      setStatus("Ready for input.");
+      setStatus("Ready for input. · K4");
       // Resetting never writes to the clipboard and never triggers an input event.
     }
     function beginEntry() {
@@ -362,7 +362,7 @@
         currentResult = "";
         resultValue.textContent = "0";
         copyButton.disabled = true;
-        setStatus("Ready for input.");
+        setStatus("Ready for input. · K4");
         return;
       }
       const n = Number(cleaned);
@@ -402,7 +402,15 @@
       // Field blur is intentionally not observed. Clipboard prompts alone are not an away cycle.
       if (pendingCopies === 0) wasAway = true;
     });
-    // No foreground, pageshow, or window-focus handler resets, focuses, or copies.
+    // K4: stop pending loading only on return to an initialized calculator.
+    function stopOnReturn() {
+      if (wasAway && !document.hidden && document.readyState !== "loading") {
+        window.stop();
+      }
+    }
+    window.addEventListener("focus", stopOnReturn);
+    window.addEventListener("pageshow", stopOnReturn);
+    document.addEventListener("visibilitychange", stopOnReturn);
     copyButton.addEventListener("click", tryCopy);
     resultValue.addEventListener("click", tryCopy);
     resultValue.addEventListener("keydown", event => {
