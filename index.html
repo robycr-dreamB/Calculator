@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
   <meta name="apple-mobile-web-app-title" content="FP Calculator">
@@ -108,7 +109,7 @@
       gap: 14px;
     }
 
-    input[type="tel"] {
+    #sourceValue {
       width: 100%;
       border: 1px solid rgba(23, 34, 31, 0.12);
       border-radius: 18px;
@@ -123,7 +124,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
     }
 
-    input[type="tel"]:focus {
+    #sourceValue:focus {
       border-color: rgba(22, 98, 79, 0.48);
       box-shadow: 0 0 0 4px rgba(22, 98, 79, 0.12);
     }
@@ -167,11 +168,7 @@
       font-weight: 700;
     }
 
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
+
 
     button {
       border: 0;
@@ -199,10 +196,7 @@
       box-shadow: none;
     }
 
-    .secondary {
-      background: rgba(23, 34, 31, 0.06);
-      color: var(--ink);
-    }
+
 
     .settings {
       display: grid;
@@ -223,21 +217,33 @@
       accent-color: var(--accent);
     }
 
-    .hint {
-      font-size: 0.95rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    @media (min-width: 720px) {
-      .body {
-        grid-template-columns: 1.15fr 0.85fr;
-        align-items: start;
-      }
-
-      .actions {
-        grid-template-columns: 1fr;
-      }
+    .shell { min-height:100svh; padding:16px; }
+    .app { width:min(100%,800px); }
+    .top { text-align:center; padding:22px 14px; }
+    h1 { font-size:clamp(1.55rem,4.6vw,2.65rem); }
+    .body { grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px; gap:16px; }
+    .card { min-width:0; display:flex; flex-direction:column; }
+    .result-box { gap:8px; }
+    .result-box .label { margin:0; }
+    #sourceValue,.result { text-align:center; justify-content:center; overflow-wrap:anywhere; font-size:clamp(2rem,5vw,3rem); min-height:86px; padding:12px; }
+    #sourceValue:empty::before { content:'0'; color:var(--muted); }
+    .status { text-align:center; margin-bottom:10px; }
+    .settings { margin-top:auto; }
+    .toggle { justify-content:center; }
+    #keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(4,1fr); gap:9px; flex:1; }
+    #keys button { background:#e5f1e9;color:var(--ink);padding:8px 2px;min-height:48px;font-size:1.55rem;touch-action:manipulation; }
+    #keys button[aria-label="Clear"] { font-size:1rem; }
+    #keys button[aria-label="Clear"],#keys button:last-child { background:#f4ead6; }
+    .copy-btn { margin-top:12px; padding:14px; }
+    @media(max-width:620px) {
+      .body { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; }
+      .shell { padding:8px; }
+      .top,.card { padding:12px; }
+      .subtitle { display:none; }
+      #sourceValue,.result { min-height:54px; padding:6px; }
+      .input-row,.result-box { gap:6px; }
+      .status,.label { margin-bottom:4px; }
+      #keys { gap:6px; }
     }
   </style>
 </head>
@@ -246,48 +252,28 @@
     <main class="app">
       <section class="top">
         <h1>1.9 Clipboard Calculator</h1>
-        <p class="subtitle">Type a whole number, get the rounded result, and keep moving. Clipboard copy is attempted automatically and always available with one tap.</p>
+        <p class="subtitle">Type or tap a number. Tap the result to copy.</p>
       </section>
 
       <section class="body">
         <section class="card">
           <label class="label" for="sourceValue">Input</label>
           <div class="input-row">
-            <input
-              id="sourceValue"
-              type="tel"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              placeholder="0"
-            >
+            <button id="sourceValue" type="button" aria-label="Input"></button>
             <div class="result-box">
               <span class="label">Result</span>
               <div class="result" id="resultValue" role="button" tabindex="0" aria-label="Tap to copy result">0</div>
-              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K4</div>
+              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input.</div>
             </div>
           </div>
+          <div class="settings">
+            <label class="toggle"><input id="autoCopy" type="checkbox" checked> Copy automatically</label>
+          </div>
         </section>
-
         <section class="card">
-          <div class="actions">
-            <button class="copy-btn" id="copyButton" disabled>Copy Result</button>
-            <button class="secondary" id="clearButton" type="button">Clear</button>
-          </div>
-
-          <div class="settings" style="margin-top: 18px;">
-            <label class="toggle">
-              <input id="autoCopy" type="checkbox" checked>
-              <span>Try to copy automatically while typing</span>
-            </label>
-          </div>
-
-          <p class="hint" style="margin: 18px 0 0;">
-            On some iPad browsers, automatic clipboard access may be blocked unless you tap a button. If that happens, the calculator still updates instantly and you can tap either the large result or <strong>Copy Result</strong>.
-          </p>
+          <span class="label">Keypad</span>
+          <div id="keys"></div>
+          <button class="copy-btn" id="copyButton" disabled>Copy Result</button>
         </section>
       </section>
     </main>
@@ -308,7 +294,7 @@
     let revision = 0;
     let copySequence = 0;
     let pendingCopies = 0;
-    let keyboardNavigation = false;
+    let digits = "";
 
     function setStatus(message, kind = "") {
       statusText.textContent = message;
@@ -316,12 +302,12 @@
     }
     function resetForNextEntry() {
       revision++;
-      input.value = "";
+      digits = input.textContent = "";
       currentResult = "";
       resultValue.textContent = "0";
       copyButton.disabled = true;
       wasAway = false;
-      setStatus("Ready for input. · K4");
+      setStatus("Ready for input.");
       // Resetting never writes to the clipboard and never triggers an input event.
     }
     function beginEntry() {
@@ -349,20 +335,14 @@
       }).finally(() => { pendingCopies--; });
     }
     function handleInput() {
-      const raw = input.value;
-      const cleaned = raw.replace(/[^0-9]/g, "");
-      // Ordinary iPad digit entry must not reassign input.value.
-      if (raw !== cleaned) {
-        const caret = raw.slice(0, input.selectionStart ?? raw.length).replace(/[^0-9]/g, "").length;
-        input.value = cleaned;
-        input.setSelectionRange(caret, caret);
-      }
+      const cleaned = digits;
+      input.textContent = digits;
       revision++;
       if (cleaned === "") {
         currentResult = "";
         resultValue.textContent = "0";
         copyButton.disabled = true;
-        setStatus("Ready for input. · K4");
+        setStatus("Ready for input.");
         return;
       }
       const n = Number(cleaned);
@@ -380,20 +360,36 @@
       setStatus(autoCopy.checked ? "Copying…" : "Tap Result or Copy Result to copy.");
       if (autoCopy.checked) tryCopy();
     }
-    input.addEventListener("input", handleInput);
-    input.addEventListener("pointerdown", beginEntry);
-    input.addEventListener("beforeinput", beginEntry);
-    input.addEventListener("keydown", event => {
-      if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
-    });
-    // A restored browser focus is not proof of a deliberate user interaction.
+    // No editable field or keyboard session is needed.
+    function enter(key) {
+      beginEntry();
+      if (key === "Clear") return resetForNextEntry();
+      if (key === "Backspace" || key === "Delete") digits = digits.slice(0, -1);
+      else digits += key;
+      handleInput();
+    }
+    input.addEventListener("click", beginEntry);
     document.addEventListener("keydown", event => {
-      if (event.key === "Tab") {
-        keyboardNavigation = true;
-        setTimeout(() => { keyboardNavigation = false; }, 0);
-      }
+      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented) return;
+      if (!/^[0-9]$/.test(event.key) && !["Backspace", "Delete"].includes(event.key)) return;
+      event.preventDefault();
+      enter(event.key);
     }, true);
-    input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
+    document.addEventListener("paste", event => {
+      const value = event.clipboardData?.getData("text/plain").trim();
+      if (value && /^[0-9]+$/.test(value)) {
+        event.preventDefault();
+        enter(value);
+      }
+    });
+    for (const key of [..."789456123", "Clear", "0", "Backspace"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = key === "Backspace" ? "⌫" : key;
+      button.setAttribute("aria-label", key);
+      button.addEventListener("click", () => enter(key));
+      document.getElementById("keys").appendChild(button);
+    }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") wasAway = true;
     });
@@ -402,15 +398,6 @@
       // Field blur is intentionally not observed. Clipboard prompts alone are not an away cycle.
       if (pendingCopies === 0) wasAway = true;
     });
-    // K4: stop pending loading only on return to an initialized calculator.
-    function stopOnReturn() {
-      if (wasAway && !document.hidden && document.readyState !== "loading") {
-        window.stop();
-      }
-    }
-    window.addEventListener("focus", stopOnReturn);
-    window.addEventListener("pageshow", stopOnReturn);
-    document.addEventListener("visibilitychange", stopOnReturn);
     copyButton.addEventListener("click", tryCopy);
     resultValue.addEventListener("click", tryCopy);
     resultValue.addEventListener("keydown", event => {
@@ -419,10 +406,7 @@
         tryCopy();
       }
     });
-    document.getElementById("clearButton").addEventListener("click", () => {
-      resetForNextEntry();
-      input.focus();
-    });
+
     autoCopy.addEventListener("change", () => {
       if (currentResult !== "") {
         if (autoCopy.checked) tryCopy();
