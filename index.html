@@ -267,7 +267,7 @@
             <div class="result-box">
               <span class="label">Result</span>
               <div class="result" id="resultValue" role="button" tabindex="0" aria-label="Tap to copy result">0</div>
-              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K2</div>
+              <div class="status" id="statusText" role="status" aria-live="polite">Ready for input. · K3</div>
             </div>
           </div>
         </section>
@@ -321,7 +321,7 @@
       resultValue.textContent = "0";
       copyButton.disabled = true;
       wasAway = false;
-      setStatus("Ready for input. · K2");
+      setStatus("Ready for input. · K3");
       // Resetting never writes to the clipboard and never triggers an input event.
     }
     function beginEntry() {
@@ -362,7 +362,7 @@
         currentResult = "";
         resultValue.textContent = "0";
         copyButton.disabled = true;
-        setStatus("Ready for input. · K2");
+        setStatus("Ready for input. · K3");
         return;
       }
       const n = Number(cleaned);
@@ -387,14 +387,32 @@
         setTimeout(() => { keyboardNavigation = false; }, 0);
       }
     }, true);
+    function resumeEditing() {
+      if (!wasAway) return;
+      resetForNextEntry();
+      // Stay within the user gesture. Never redirect an in-flight keystroke.
+      const bridge = document.createElement("input");
+      bridge.type = "text";
+      bridge.tabIndex = -1;
+      bridge.autocomplete = "off";
+      bridge.setAttribute("aria-label", "Resume editing");
+      bridge.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px";
+      document.body.appendChild(bridge);
+      try {
+        bridge.focus({ preventScroll: true });
+        input.focus({ preventScroll: true });
+      } finally {
+        bridge.remove();
+      }
+    }
     function bindInput() {
       input.addEventListener("input", handleInput);
-      input.addEventListener("pointerdown", beginEntry);
+      input.addEventListener("pointerdown", resumeEditing);
       input.addEventListener("beforeinput", beginEntry);
       input.addEventListener("keydown", event => {
         if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") beginEntry();
       });
-      input.addEventListener("focus", () => { if (keyboardNavigation) beginEntry(); });
+      input.addEventListener("focus", () => { if (keyboardNavigation) resumeEditing(); });
     }
     bindInput();
     function leaveCalculator() {
